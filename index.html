@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ARK アイランド (Web版)</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon180.png"><link rel="icon" href="img/icon192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<canvas id="ov"></canvas>
+
+<!-- ロビー -->
+<div id="lobby">
+  <div class="ltitle">ARK<small>アイランド ・ Web版</small></div>
+  <div class="lcard">
+    <label class="lbl">サバイバーの名前</label>
+    <input type="text" id="name" maxlength="12" placeholder="名前">
+    <button class="big" id="bSolo">ひとりで遊ぶ</button>
+    <div class="sep">みんなで遊ぶ (オンライン)</div>
+    <button class="big alt" id="bHost">部屋を作る</button>
+    <div class="row"><input type="text" id="code" maxlength="5" placeholder="部屋の番号 (5文字)"><button class="mid" id="bJoin">参加</button></div>
+    <div id="netNote" class="note">部屋を作った人の端末がサーバーになります。番号を友達に送ると、同じ島で遊べます。</div>
+    <div class="note small">セーブ: 世界は部屋を作った人(ひとりの時は自分)の端末に、キャラクターは自分の端末に残ります。</div>
+  </div>
+  <div id="loading" class="hide">読み込み中…</div>
+</div>
+
+<!-- ゲーム中の表示 -->
+<div id="hud" class="hide">
+  <div id="cross"></div>
+  <div id="stats"></div>
+  <div id="info"></div><div id="xpbar"><i></i><span></span></div>
+  <div id="target" class="hide"></div>
+  <div id="hint"></div>
+  <div id="msgs"></div>
+  <div id="room"></div>
+  <div id="hot"></div>
+  <div id="craftq"></div>
+  <!-- スマホの操作 -->
+  <div id="touch">
+    <div id="stick"><i></i></div>
+    <button class="tb" id="tAtk">攻撃</button>
+    <button class="tb" id="tUse">使う</button>
+    <button class="tb" id="tJump">ジャンプ</button>
+    <button class="tb" id="tRun">ダッシュ</button>
+    <button class="tb sm" id="tView">視点</button>
+    <button class="tb sm" id="tRot">回す</button>
+  </div>
+  <button class="tb sm" id="tInv">持ち物</button>
+  <button class="tb sm" id="tMenu">≡</button>
+</div>
+
+<!-- インベントリ (本家と同じ: 左=持ち物 / まん中=キャラクターと装備と能力値 / 右=クラフト・相手の持ち物) -->
+<div id="inv" class="hide">
+  <div class="itop">
+    <div class="tabs">
+      <button data-tab="inv" class="on" title="インベントリ"><svg viewBox="0 0 24 24"><path d="M9 3h6v2h3a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a2 2 0 0 1 2-2h3zm2 2h2V4h-2zM7 11v6h10v-6zm2 2h6v2H9z"/></svg></button>
+      <button data-tab="inv" class="lvb" id="tabLv" title="レベル"></button>
+      <button data-tab="eng" title="エングラム"><svg viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4zm2 2v11h4a4 4 0 0 1 1 .2V6.5A1.5 1.5 0 0 0 10 6zm12 0h-4a1.5 1.5 0 0 0-1 .5v10.7a4 4 0 0 1 1-.2h4z"/></svg></button>
+    </div>
+    <button id="invClose" title="閉じる">✕</button>
+  </div>
+  <div class="cols" id="cols">
+    <div class="pane" id="pInv">
+      <div class="ph2"><button class="lt on" data-left="inv">インベントリ</button><button class="lt" data-left="craft">作製</button></div>
+      <div class="tools"><input type="text" id="srch" placeholder="検索"><button id="tAll" title="全部移す">⇪</button><button id="tSort" title="ならべかえ">☰</button></div>
+      <div class="grid" id="gInv"></div>
+      <div class="pf"><span id="slotsN"></span><div class="wbar" id="wbar"><i></i></div><span id="wt"></span></div>
+    </div>
+    <div class="pane" id="pMid">
+      <div class="ph"><b id="cName">YOU</b></div>
+      <div class="eqbox"><div class="eqc" id="eqL"></div><div id="cInfo"></div><div class="eqc" id="eqR"></div></div>
+      <div id="cExp"></div>
+      <div id="statList"></div>
+    </div>
+    <div class="pane" id="pRight"><div id="portrait"></div><div id="pRemote"></div></div>
+  </div>
+  <div class="pane hide" id="pEng"></div>
+  <div id="pop" class="hide"></div>
+  <div id="tip" class="hide"></div>
+</div>
+
+<!-- 色塗り (落書き・生物の色) -->
+<div id="paint" class="hide">
+  <div class="pbox">
+    <div class="ph"><b id="pTitle"></b><button id="pClose">✕</button></div>
+    <div class="pbody">
+      <div id="pTools"></div>
+      <div id="pArea"><canvas id="pCv"></canvas></div>
+      <div id="pDyes"></div>
+    </div>
+    <div class="pfoot"><span id="pCost"></span><button class="mid" id="pOk">塗る</button></div>
+  </div>
+</div>
+
+<!-- 死んだ時 -->
+<div id="dead" class="hide"><h2>あなたは死んだ</h2><div id="spawnList"></div></div>
+
+<!-- メニュー -->
+<div id="menu" class="hide">
+  <div class="lcard">
+    <h3>メニュー</h3>
+    <div id="menuInfo" class="note"></div>
+    <button class="mid" id="mResume">続ける</button>
+    <button class="mid" id="mSens">視点の速さ: 普通</button>
+    <button class="mid" id="mDist">描く距離: 普通</button>
+    <button class="mid alt" id="mLeave">タイトルにもどる</button>
+    <div class="note small">PC: WASD 移動 / マウス 視点 / 左クリック 攻撃・採取・塗る / E 使う / Space ジャンプ / Shift ダッシュ / I インベントリ / 1〜0 ホットバー / V 視点 / R 建築を回す / F 降りる / ペイントブラシ・ペイントスプレーを持って攻撃で色を塗る</div>
+  </div>
+</div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
