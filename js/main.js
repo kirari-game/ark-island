@@ -9,6 +9,7 @@ import { FOOD, WEAPON, FIST } from "./fooddata.js";
 import { placeable, pieceKind, worldBoxes, rotXZ, FLAGS } from "./pieces.js";
 import * as NET from "./net.js";
 import { WATER_CAP } from "./cooking.js";
+import { tickVoices, audioCtx } from "./voices.js";
 import { DYES, LOADS, CR_REGIONS, CANVAS_SIZE, PX_PER_DYE, nearestDye, hex2rgb } from "./paint.js";
 
 const $ = (id) => document.getElementById(id);
@@ -626,10 +627,12 @@ function loop(now) {
     for (const n of nearNodes) { const s = W.nodes.get(n.key); scene.nodeHidden.set(n.key, s?.t ? 1 : 0); }
   }
   computeGhost();
+  tickVoices(W.cr, me, (sp) => { const c = W.cr.find((x) => x.sp === sp); return c?._h || DATA.PHYS[sp]?.h || 2; }, dt);   // 鳴き声
   draw(dt);
   if ((statT -= dt) <= 0) { statT = 0.15; drawHud(); }
   requestAnimationFrame(loop);
 }
+addEventListener("pointerdown", () => audioCtx(), { once: false });
 function survival(dt) {
   const cur = me.c.cur, R = DATA.RATES;
   if (me.dead) return;
