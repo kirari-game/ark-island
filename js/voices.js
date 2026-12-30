@@ -74,7 +74,7 @@ export function playVoice(sp, mood = "idle", size = 2, dist = 0) {
     const n = c.createBufferSource(); n.buffer = noise(c); const ng = c.createGain(); ng.gain.value = P.noise * 0.6;
     const bp = c.createBiquadFilter(); bp.type = P.hp ? "highpass" : "bandpass"; bp.frequency.value = P.hp ?? (P.f * big * 3 || 1000); bp.Q.value = 0.7;
     n.connect(bp); bp.connect(ng); ng.connect(out);
-    if (P.clicks) { ng.gain.value = 0; for (let k = 0; k < P.clicks; k++) { const tk = t0 + k * dur / P.clicks; ng.gain.setValueAtTime(P.noise, tk); ng.gain.setValueAtTime(0, tk + 0.015); } }
+    if (P.clicks) { ng.gain.value = 0; for (let k = 0; k < P.clicks; k++) { const tk = t0 + k * dur / P.clicks; ng.gain.setValueAtTime(1.6, tk); ng.gain.setValueAtTime(0, tk + 0.035); } }
     n.start(t0, Math.random()); n.stop(t0 + dur);
   }
 }
