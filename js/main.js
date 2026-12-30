@@ -125,10 +125,10 @@ function clientMsg(m) {
 const plOf = ([id, name, x, y, z, yaw, pitch, move, dead, ride, hold, swing, look]) => ({ id, name, x, y, z, yaw, pitch, move, dead, ride, hold, swing, look });
 function mergeCreatures(list) {
   const old = new Map(W.cr.map((c) => [c.id, c]));
-  W.cr = list.map(([id, sp, x, y, z, yaw, move, lv, hp, hpMax, torpor, torMax, ko, tamed, name, tame, atk, hurt, order, mounted, food, foodMax, saddled, paint]) => {
+  W.cr = list.map(([id, sp, x, y, z, yaw, move, lv, hp, hpMax, torpor, torMax, ko, tamed, name, tame, atk, hurt, order, mounted, food, foodMax, saddled, paint, biped]) => {
     const o = old.get(id);
     const c = o || { id, sp, x, y, z, yaw };
-    Object.assign(c, { sp, tx: x, ty: y, tz: z, tyaw: yaw, move, lv, hp, hpMax, torpor, torMax, ko: !!ko, tamed, name, tame, atk: !!atk, hurt: !!hurt, order, mounted, food, foodMax, saddled: !!saddled, paintS: paint || "" });
+    Object.assign(c, { sp, tx: x, ty: y, tz: z, tyaw: yaw, move, lv, hp, hpMax, torpor, torMax, ko: !!ko, tamed, name, tame, atk: !!atk, hurt: !!hurt, order, mounted, food, foodMax, saddled: !!saddled, paintS: paint || "", biped: !!biped });
     if (!o) { c.x = x; c.y = y; c.z = z; c.yaw = yaw; }
     return c;
   });
@@ -258,6 +258,12 @@ function rayStop(o, d, maxT) {
 }
 function doAttack() {
   if (me.dead || me.atkCd > 0 || ui.open || PT.mode) return;
+  if (me.ride) {   // 乗っている時は生き物で攻撃
+    const c = W.cr.find((x) => x.id === me.ride);
+    me.atkCd = c?.biped ? 0.9 : 1.1;
+    if (c) { c.atk = true; act({ k: "rideatk", id: c.id }); }
+    return;
+  }
   const h = held();
   if (h === "ark:slingshot" || h === "ark:bow") { shoot(h); return; }
   if (LOADS[h]) { paintAttack(h); return; }
@@ -524,13 +530,19 @@ function stepPlayer(dt) {
   if (head) { cur.oxygen = Math.max(0, cur.oxygen - DATA.RATES.oxygenDrain * dt); if (cur.oxygen <= 0) hurtMe(DATA.RATES.suffocateDamage * dt * 2, 0); }
   else cur.oxygen = Math.min(statMax("oxygen"), cur.oxygen + DATA.RATES.oxygenRegen * dt);
 }
+function toggleStance() {   // スピノ: 四本足 ⇔ 二本足 (二本足は遅いが攻撃が強い)
+  const c = W.cr.find((x) => x.id === me.ride);
+  if (!c || !DATA.SPECIES[c.sp]?.biped) return;
+  c.biped = !c.biped; act({ k: "stance", id: c.id, biped: c.biped });
+  say(c.biped ? "二足歩行 (遅いが攻撃が強い)" : "四足歩行");
+}
 function rideStep(dt, mx, mz, run) {
   const c = W.cr.find((x) => x.id === me.ride);
   if (!c || c.ko) { me.ride = null; return; }
   const S = DATA.SPECIES[c.sp], P = DATA.PHYS[c.sp] || {};
   me.yaw ??= c.yaw;
   const base = (P.spd || 0.2) * 43 * Math.min(1.8, (S.tamedSpeed || 1.5) / 1.2);
-  const sp = base * (run ? 1.6 : 1);
+  const sp = base * (run ? 1.6 : 1) * (c.biped ? (S.bipedSpeed ?? 0.65) : 1);
   c.yaw = me.yaw;
   const vx = (Math.sin(c.yaw) * mz - Math.cos(c.yaw) * mx) * sp, vz = (Math.cos(c.yaw) * mz + Math.sin(c.yaw) * mx) * sp;
   const nx = c.x + vx * dt, nz = c.z + vz * dt;
@@ -760,7 +772,7 @@ function drawHud() {
   } else if (tg?.kind === "node") { T.classList.add("hide"); hint = { "ark:bush": "茂み", "ark:rock": "岩", "ark:stone_pickup": "小石", "ark:metal_rock": "金属の岩", "ark:crystal": "水晶", "ark:obsidian_rock": "黒曜石" }[tg.obj.id] ?? (tg.obj.id.includes("tree") ? "木" : ""); }
   else if (tg?.kind === "co") { T.classList.add("hide"); hint = `${DATA.SPECIES[tg.obj.sp]?.name ?? ""}の死体 (殴ると肉と皮)`; }
   else if (tg?.kind === "st") { T.classList.add("hide"); const P = DATA.PIECES[tg.obj.piece]; hint = `${P?.name ?? "死体バッグ"} ・ E: 使う${LOADS[held()] && hasCanvas(tg.obj) ? " ・ 攻撃: 落書き" : ""}`; }
-  else { T.classList.add("hide"); if (ghost) hint = ghost.ok ? "攻撃: 置く ・ R: 向き" : "ここには置けない"; else if (me.ride) hint = "E/F: 降りる"; else if (LOADS[held()]) { const L2 = me.c.loads?.[held()]; hint = L2 ? `${itemName(L2.dye)} あと ${L2.n} 回 ・ 攻撃: 建築を塗る` : "染料をつけていない (攻撃で色を落とす)"; } }
+  else { T.classList.add("hide"); if (ghost) hint = ghost.ok ? "攻撃: 置く ・ R: 向き" : "ここには置けない"; else if (me.ride) hint = DATA.SPECIES[W.cr.find((x) => x.id === me.ride)?.sp]?.biped ? "E/F: 降りる ・ X: 二足/四足 ・ 攻撃: かむ・爪" : "E/F: 降りる ・ 攻撃: かむ"; else if (LOADS[held()]) { const L2 = me.c.loads?.[held()]; hint = L2 ? `${itemName(L2.dye)} あと ${L2.n} 回 ・ 攻撃: 建築を塗る` : "染料をつけていない (攻撃で色を落とす)"; } }
   $("hint").textContent = hint;
   $("cross").classList.toggle("on", !!tg);
   const q = me.queue[0];
@@ -1253,6 +1265,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape") { if (ui.open) closeInv(); if (PT.mode) closePaint(); }
   if (e.code === "KeyE") doUse();
   if (e.code === "KeyF" && me.ride) dismount();
+  if (e.code === "KeyX" && me.ride) toggleStance();
   if (e.code === "KeyV") me.third = !me.third;
   if (e.code === "KeyR") buildRot = (buildRot + 1) & 3;
   if (e.code === "KeyT" && held() === "ark:bow") { me.tranq = me.tranq === false; say(me.tranq === false ? "石の矢" : "麻酔矢"); }

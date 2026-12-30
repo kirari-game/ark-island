@@ -156,7 +156,7 @@ export class Scene {
       const stride = md.hip * 1.6; if (wclip) st.ph += (d / stride) * wclip.len;
       if (c.atk) st.atkT = Math.min(1, st.atkT + dt * 1.5); else st.atkT = 0;
       const S = DATA.SPECIES[c.sp] || {};
-      const bones = rigPose(md, { t: st.t, ph: st.ph, move: c.ko ? 0 : Math.min(1, (c.move ?? 0) * 1.2), ko: c.ko, atk: c.atk, atkT: st.atkT, fly: !!S.flyer && c.y > groundY(c.x, c.z) + 1.2 });
+      const bones = rigPose(md, { t: st.t, ph: st.ph, move: c.ko ? 0 : Math.min(1, (c.move ?? 0) * 1.2), ko: c.ko, atk: c.atk, atkT: st.atkT, biped: !!c.biped, fly: !!S.flyer && c.y > groundY(c.x, c.z) + 1.2 });
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), MM = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, c.x, c.y, c.z, 1]);
       this.lit.draw(md.mesh, MM, { bones, detail: 0.35, tint: opt?.tint });
       if (saddled && md.saddleMesh) this.lit.draw(md.saddleMesh, MM, { bones, detail: 0.3 });

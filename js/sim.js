@@ -164,7 +164,7 @@ export class Sim {
         if (owner && c.order === "follow") { const dd = Math.sqrt(d2(owner, c)); if (dd > 5) { goal = owner; speed = dd > 14 ? 1 : 0.6; } if (dd > 120) { c.x = owner.x + 2; c.z = owner.z + 2; c.y = groundY(c.x, c.z); } }
         else if (c.order === "wander") { this.wander(c, dt); goal = c.dir; speed = 0.35; }
       }
-      if (c.mounted) { c.move = c.mountMove || 0; return; }
+      if (c.mounted) { c.move = c.mountMove || 0; this.mountHit(c, dt); return; }
     } else {
       if (c.fleeT > 0) {
         c.fleeT -= dt;
@@ -423,6 +423,25 @@ export class Sim {
         if (c.aff >= this.affNeeded(c)) this.completeTame(c, p.name);
         break;
       }
+      case "rideatk": {   // 乗っている生き物で攻撃 (スピノは二本足だと強い)
+        const c = this.cr.get(a.id);
+        if (!c || c.tamed !== p.name || c.mounted !== pid || c.atkT > 0) return;
+        const S = DATA.SPECIES[c.sp];
+        const hd = Math.max(c.w * 0.55, c.h * 0.55), hx = c.x + Math.sin(c.yaw) * hd, hz = c.z + Math.cos(c.yaw) * hd, rr = c.w * 0.35 + 2.2;
+        let best = null, bd = rr * rr;
+        for (const o of this.cr.values()) { if (o === c || o.tamed === p.name) continue; const dd = (o.x - hx) ** 2 + (o.z - hz) ** 2; if (dd < bd) { bd = dd; best = o; } }
+        for (const [opid, o] of this.pl) { if (opid === pid || o.dead) continue; const dd = (o.x - hx) ** 2 + (o.z - hz) ** 2; if (dd < bd) { bd = dd; best = { pid: opid }; } }
+        const stance = c.biped ? (S.bipedAtk ?? 1.4) : 1;
+        c.atkT = c.biped ? 0.9 : 1.1; c.atk = 0.6;
+        if (best) c.hitAt = { tgt: best, dmg: (S.base.melee ?? 10) * (1 + 0.05 * (c.pts?.melee ?? 0)) * (1 + 0.017 * Math.max(0, c.lv) * 0.3) * stance, t: 0.3 };
+        break;
+      }
+      case "stance": {   // 四本足 ⇔ 二本足 (スピノ)
+        const c = this.cr.get(a.id);
+        if (!c || c.tamed !== p.name || !DATA.SPECIES[c.sp]?.biped) return;
+        c.biped = !!a.biped;
+        break;
+      }
       case "ride": {   // 乗っている人が動かす
         const c = this.cr.get(a.id);
         if (!c || c.tamed !== p.name) return;
@@ -432,6 +451,20 @@ export class Sim {
       }
     }
   }
+  mountHit(c, dt) {
+    if (c.atkT > 0) c.atkT -= dt;
+    if (c.atk > 0) c.atk -= dt;
+    if (!c.hitAt) return;
+    c.hitAt.t -= dt;
+    if (c.hitAt.t > 0) return;
+    const { tgt: tg, dmg } = c.hitAt; c.hitAt = null;
+    const hd = Math.max(c.w * 0.55, c.h * 0.55), hx = c.x + Math.sin(c.yaw) * hd, hz = c.z + Math.cos(c.yaw) * hd, rr = c.w * 0.35 + 2.4;
+    const P = tg.pid ? this.pl.get(tg.pid) : tg;
+    if (P && (P.x - hx) ** 2 + (P.z - hz) ** 2 < rr * rr) {
+      if (tg.pid) this.out(tg.pid, { t: "hurt", dmg, from: c.id });
+      else this.hurtCreature(tg, dmg, 0, null), tg.tgt = tg.tamed ? { cid: c.id } : tg.tgt;
+    }
+  }
   // ---- みんなに配る状態 ----
   snapFor(pid) {
     const p = this.pl.get(pid);
@@ -439,7 +472,7 @@ export class Sim {
     for (const c of this.cr.values()) {
       if (p && d2(c, p) > 140 * 140) continue;
       cr.push([c.id, c.sp, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(2), +c.move.toFixed(2), c.lv, Math.round(c.hp), Math.round(c.max.health), Math.round(c.torpor), Math.round(c.max.torpor),
-        c.ko ? 1 : 0, c.tamed || "", c.name || "", c.ko ? Math.floor(c.aff / this.affNeeded(c) * 100) : 0, c.atk > 0 ? 1 : 0, c.hurtT > 0 ? 1 : 0, c.order, c.mounted || "", Math.round(c.food), Math.round(c.max.food), (c.tamed && DATA.SPECIES[c.sp]?.saddle && c.inv?.[DATA.SPECIES[c.sp].saddle] > 0) ? 1 : 0, c.paint ? c.paint.join(",") : ""]);
+        c.ko ? 1 : 0, c.tamed || "", c.name || "", c.ko ? Math.floor(c.aff / this.affNeeded(c) * 100) : 0, c.atk > 0 ? 1 : 0, c.hurtT > 0 ? 1 : 0, c.order, c.mounted || "", Math.round(c.food), Math.round(c.max.food), (c.tamed && DATA.SPECIES[c.sp]?.saddle && c.inv?.[DATA.SPECIES[c.sp].saddle] > 0) ? 1 : 0, c.paint ? c.paint.join(",") : "", c.biped ? 1 : 0]);
     }
     const co = [];
     for (const c of this.corpses.values()) if (!p || d2(c, p) < 140 * 140) co.push([c.id, c.sp, c.x, c.y, c.z, c.yaw]);

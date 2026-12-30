@@ -423,9 +423,16 @@ export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) 
 export function rigPose(md, st) {
   const r = md.rig, list = [];
   const mv = st.move ?? 0, t = st.t ?? 0;
+  const bip = !!(st.biped && r.has("b_walk"));
+  if (bip) {   // 二本足の構え
+    if (st.ko) list.push({ name: r.has("death") ? "death" : md.idle, t: 99, w: 1, loop: false });
+    else if (st.atk && r.has("b_attack")) list.push({ name: "b_attack", t: (st.atkT ?? 0) * r.clips.b_attack.len, w: 1, loop: false });
+    else { const wI = Math.max(0, 1 - mv * 2.5), wR = Math.max(0, (mv - 0.6) / 0.4), wW = Math.max(0, 1 - wI - wR); list.push({ name: "b_idle", t, w: wI }, { name: "b_walk", t: st.ph ?? t, w: wW }, { name: "b_run", t: st.ph2 ?? st.ph ?? t, w: wR }); }
+  }
   const walk = r.has("walk") ? "walk" : r.has("walking") ? "walking" : r.has("swimming") ? "swimming" : r.has("flying") ? "flying" : md.idle;
   const run = r.has("run") ? "run" : walk;
-  if (st.ko) list.push({ name: r.has("death") ? "death" : md.idle, t: 99, w: 1, loop: false });
+  if (bip) { /* 上で決めた */ }
+  else if (st.ko) list.push({ name: r.has("death") ? "death" : md.idle, t: 99, w: 1, loop: false });
   else if (st.atk && (r.has("attack") || r.has("bite"))) list.push({ name: r.has("attack") ? "attack" : "bite", t: (st.atkT ?? 0) * (r.clips[r.has("attack") ? "attack" : "bite"].len), w: 1, loop: false });
   else if (st.fly && r.has("flying")) list.push({ name: "flying", t, w: 1 });
   else {
