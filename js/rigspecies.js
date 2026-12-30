@@ -258,7 +258,7 @@ export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) 
       let best = null, bx = -1e9;
       for (let i = 0; i < n; i++) { const o = i * 12, d = [out[o] - e.p[0], out[o + 1] - e.p[1], out[o + 2] - e.p[2]], along = d[0] * nv[0] + d[1] * nv[1] + d[2] * nv[2];
         const side = Math.hypot(d[0] - nv[0] * along, d[1] - nv[1] * along, d[2] - nv[2] * along);
-        if (side > r * 0.8 || Math.abs(along) > r * 4) continue; if (along > bx) { bx = along; best = o; } }
+        if (side > Math.max(r * 0.8, 0.7) || Math.abs(along) > Math.max(r * 4, 2.5)) continue; if (along > bx) { bx = along; best = o; } }
       if (best == null) continue;
       const N0 = [out[best + 3], out[best + 4], out[best + 5]], P = [out[best], out[best + 1], out[best + 2]].map((v, k) => v - N0[k] * r * 0.25);
       const ra = Math.max(r * 1.1, 0.6), rb = ra * 0.8, t = ra * 0.45;
