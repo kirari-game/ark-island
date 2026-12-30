@@ -12,7 +12,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vC; in vec3 vW; in float vD;
-uniform vec3 uFog, uSunDir, uSky; uniform vec2 uFogR; uniform float uSun, uA, uDetail, uWater, uTime; uniform vec4 uTint;
+uniform vec3 uFog, uSunDir, uSky, uCam; uniform vec2 uFogR; uniform float uSun, uA, uDetail, uWater, uTime; uniform vec4 uTint;
 out vec4 o;
 float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -25,7 +25,10 @@ void main(){
   if (uWater > 0.0) { float r = vn(vec3(vW.x * 0.6 + uTime * 0.4, uTime * 0.3, vW.z * 0.6)) * 0.5 + vn(vec3(vW.x * 2.1 - uTime, uTime * 0.7, vW.z * 2.1)) * 0.5; n = normalize(vec3((r - 0.5) * 0.35, 1.0, (vn(vW * 0.9 + uTime * 0.2) - 0.5) * 0.35)); c *= 0.9 + r * 0.2; }
   float dif = max(dot(n, uSunDir), 0.0);
   float hemi = 0.5 + 0.5 * n.y;
-  vec3 col = c * (mix(vec3(0.30, 0.28, 0.26), uSky * 0.55 + 0.18, hemi) * (0.35 + 0.65 * uSun) + vec3(1.0, 0.96, 0.88) * dif * 0.85 * uSun);
+  vec3 col = c * (mix(vec3(0.20, 0.19, 0.18), uSky * 0.42 + 0.12, hemi) * (0.35 + 0.65 * uSun) + vec3(1.0, 0.96, 0.88) * dif * 1.05 * uSun);
+  vec3 vd = normalize(uCam - vW); vec3 hv = normalize(uSunDir + vd);
+  col += c * pow(max(dot(n, hv), 0.0), 18.0) * 0.18 * uSun;              // 少しのつや
+  col += c * pow(1.0 - max(dot(n, vd), 0.0), 3.0) * 0.22 * (0.4 + 0.6 * uSun); // ふちの光 (形が立って見える)
   if (uWater > 0.0) { float sp = pow(max(dot(reflect(-uSunDir, n), vec3(0.0, 1.0, 0.0)), 0.0), 24.0); col += sp * 0.18 * uSun; }
   col = mix(col, uTint.rgb, uTint.a);
   float f = clamp((vD - uFogR.x) / (uFogR.y - uFogR.x), 0.0, 1.0);
