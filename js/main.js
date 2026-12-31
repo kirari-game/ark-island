@@ -125,10 +125,10 @@ function clientMsg(m) {
 const plOf = ([id, name, x, y, z, yaw, pitch, move, dead, ride, hold, swing, look]) => ({ id, name, x, y, z, yaw, pitch, move, dead, ride, hold, swing, look });
 function mergeCreatures(list) {
   const old = new Map(W.cr.map((c) => [c.id, c]));
-  W.cr = list.map(([id, sp, x, y, z, yaw, move, lv, hp, hpMax, torpor, torMax, ko, tamed, name, tame, atk, hurt, order, mounted, food, foodMax, saddled, paint, biped]) => {
+  W.cr = list.map(([id, sp, x, y, z, yaw, move, lv, hp, hpMax, torpor, torMax, ko, tamed, name, tame, atk, hurt, order, mounted, food, foodMax, saddled, paint, biped, platformed]) => {
     const o = old.get(id);
     const c = o || { id, sp, x, y, z, yaw };
-    Object.assign(c, { sp, tx: x, ty: y, tz: z, tyaw: yaw, move, lv, hp, hpMax, torpor, torMax, ko: !!ko, tamed, name, tame, atk: !!atk, hurt: !!hurt, order, mounted, food, foodMax, saddled: !!saddled, paintS: paint || "", biped: !!biped });
+    Object.assign(c, { sp, tx: x, ty: y, tz: z, tyaw: yaw, move, lv, hp, hpMax, torpor, torMax, ko: !!ko, tamed, name, tame, atk: !!atk, hurt: !!hurt, order, mounted, food, foodMax, saddled: !!saddled, paintS: paint || "", biped: !!biped, platformed: !!platformed });
     if (!o) { c.x = x; c.y = y; c.z = z; c.yaw = yaw; }
     return c;
   });

@@ -137,6 +137,7 @@ export class Scene {
     const vid = String(c.id).replace(/^c/, ''); let vh = 0; for (const ch of vid) vh = (vh * 31 + ch.charCodeAt(0)) >>> 0;
     const S0 = DATA.SPECIES[c.sp] || {};
     const saddled = !!(c.saddled ?? (c.tamed && S0.saddle && c.inv && c.inv[S0.saddle] > 0));
+    const platformed = !!(c.platformed ?? (c.tamed && S0.platform && c.inv && c.inv[S0.platform] > 0));
     const md = this.modelOf(c.sp, c.color ?? (vh % 4), c.paintS || "");
     if (md === false) {   // 設計図がまだ無い種類は前の模型
       const e = entDef(this.gl, c.sp); if (!e) return;
@@ -159,7 +160,8 @@ export class Scene {
       const bones = rigPose(md, { t: st.t, ph: st.ph, move: c.ko ? 0 : Math.min(1, (c.move ?? 0) * 1.2), ko: c.ko, atk: c.atk, atkT: st.atkT, biped: !!c.biped, fly: !!S.flyer && c.y > groundY(c.x, c.z) + 1.2 });
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), MM = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, c.x, c.y, c.z, 1]);
       this.lit.draw(md.mesh, MM, { bones, detail: 0.35, tint: opt?.tint });
-      if (saddled && md.saddleMesh) this.lit.draw(md.saddleMesh, MM, { bones, detail: 0.3 });
+      if (platformed && md.platformMesh) this.lit.draw(md.platformMesh, MM, { bones, detail: 0.3 });
+      else if (saddled && md.saddleMesh) this.lit.draw(md.saddleMesh, MM, { bones, detail: 0.3 });
       c._seat = seatWorld(md, bones, MM); c._seatHalf = md.seat?.half; c._h = md.height; return;
     }
     const st = this.creatureState(c, dt, md);
@@ -169,7 +171,8 @@ export class Scene {
     const s = md.scale, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
     const M = new Float32Array([cy * s, 0, -sy * s, 0, 0, s, 0, 0, sy * s, 0, cy * s, 0, c.x, c.y, c.z, 1]);
     this.lit.draw(md.mesh, M, { bones, detail: 0.5, tint: opt?.tint });
-    if (saddled && md.saddleMesh) this.lit.draw(md.saddleMesh, M, { bones, detail: 0.3 });
+    if (platformed && md.platformMesh) this.lit.draw(md.platformMesh, M, { bones, detail: 0.3 });
+    else if (saddled && md.saddleMesh) this.lit.draw(md.saddleMesh, M, { bones, detail: 0.3 });
     c._seat = seatWorld(md, bones, M); c._seatHalf = (md.seat ? DATA.SPECIES && (md.spec.spine[md.spec.pelvis ?? 2][2]) * s : 0.4); c._h = md.height * s;
   }
   drawWorld(view, me, dt, list) {

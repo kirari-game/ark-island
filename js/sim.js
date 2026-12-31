@@ -472,7 +472,7 @@ export class Sim {
     for (const c of this.cr.values()) {
       if (p && d2(c, p) > 140 * 140) continue;
       cr.push([c.id, c.sp, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(2), +c.move.toFixed(2), c.lv, Math.round(c.hp), Math.round(c.max.health), Math.round(c.torpor), Math.round(c.max.torpor),
-        c.ko ? 1 : 0, c.tamed || "", c.name || "", c.ko ? Math.floor(c.aff / this.affNeeded(c) * 100) : 0, c.atk > 0 ? 1 : 0, c.hurtT > 0 ? 1 : 0, c.order, c.mounted || "", Math.round(c.food), Math.round(c.max.food), (c.tamed && DATA.SPECIES[c.sp]?.saddle && c.inv?.[DATA.SPECIES[c.sp].saddle] > 0) ? 1 : 0, c.paint ? c.paint.join(",") : "", c.biped ? 1 : 0]);
+        c.ko ? 1 : 0, c.tamed || "", c.name || "", c.ko ? Math.floor(c.aff / this.affNeeded(c) * 100) : 0, c.atk > 0 ? 1 : 0, c.hurtT > 0 ? 1 : 0, c.order, c.mounted || "", Math.round(c.food), Math.round(c.max.food), (c.tamed && DATA.SPECIES[c.sp]?.saddle && c.inv?.[DATA.SPECIES[c.sp].saddle] > 0) ? 1 : 0, c.paint ? c.paint.join(",") : "", c.biped ? 1 : 0, (c.tamed && DATA.SPECIES[c.sp]?.platform && c.inv?.[DATA.SPECIES[c.sp].platform] > 0) ? 1 : 0]);
     }
     const co = [];
     for (const c of this.corpses.values()) if (!p || d2(c, p) < 140 * 140) co.push([c.id, c.sp, c.x, c.y, c.z, c.yaw]);

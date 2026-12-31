@@ -109,7 +109,7 @@ const EYE_AUTO = {
 };
 export const MC_MODELS = ["achatina", "alpha_carnotaurus", "alpha_leedsichthys", "alpha_megalodon", "alpha_mosasaurus", "alpha_tusoteuthis", "ammonite", "angler", "ankylosaurus", "araneo", "archaeopteryx", "archelon", "argentavis", "arthropluera", "attack_drone", "baryonyx", "basilosaurus", "beelzebufo", "broodmother", "carbonemys", "carnotaurus", "castoroides", "cat", "ceratosaurus", "chalicotherium", "cnidaria", "coelacanth", "cryolophosaurus", "daeodon", "defense_unit", "deinosuchus", "deinotherium", "dimetrodon", "dimorphodon", "diplocaulus", "direbear", "direbear_polar", "dodo", "doedicurus", "dragon", "dung_beetle", "dunkleosteus", "electrophorus", "equus", "eurypterid", "gallimimus", "giant_bee", "gigantopithecus", "gigantoraptor", "helicoprion", "hesperornis", "ichthyornis", "ichthyosaurus", "kairuku", "kaprosuchus", "leech", "leech_diseased", "leedsichthys", "liopleurodon", "lystrosaurus", "mammoth", "manta", "megalania", "megaloceros", "megalodon", "meganeura", "megapithecus", "megatherium", "mesopithecus", "microraptor", "mosasaurus", "moschops", "onyc", "otter", "overseer", "oviraptor", "ovis", "pachy", "pachyrhinosaurus", "paraceratherium", "pegomastax", "pelagornis", "phiomia", "plesiosaur", "procoptodon", "pteranodon", "pulmonoscorpius", "purlovia", "purlovia_polar", "quetzal", "rhyniognatha", "sabertooth", "salmon", "sarco", "spino", "stegosaurus", "tapejara", "terrorbird", "therizinosaur", "thylacoleo", "titanoboa", "titanomyrma", "titanomyrma_soldier", "trilobite", "tusoteuthis", "unicorn", "woolly_rhino", "xiphactinus", "yeti"];
 // ステゴ・スピノ・サーベルタイガー・アルゲンタヴィスはマイクラ版の形の方が本家に近いので、こちらを使う
-for (const nm of ["stegosaurus", "spino", "sabertooth", "argentavis", "allosaurus", "woolly_rhino", "direbear", "megaloceros", "thylacoleo"]) RIG_SPECIES["ark:" + nm] = { model: "mc_" + nm, yaw: 180, seat: "body" };
+for (const nm of ["stegosaurus", "spino", "sabertooth", "argentavis", "allosaurus", "woolly_rhino", "direbear", "megaloceros", "thylacoleo", "carnotaurus", "baryonyx", "therizinosaur", "gigantopithecus", "castoroides"]) RIG_SPECIES["ark:" + nm] = { model: "mc_" + nm, yaw: 180, seat: "body" };
 for (const nm of MC_MODELS) if (!RIG_SPECIES["ark:" + nm]) RIG_SPECIES["ark:" + nm] = { model: "mc_" + nm, yaw: 180, seat: "body" };
 const cache = new Map();
 export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) {
@@ -387,7 +387,7 @@ export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) 
   // 乗る所 (サドル): 骨の上の背中の高さ・胴の幅・お腹の高さを形から測る
   const SEATB = { trex: "Hips", velociraptor: "Hips", parasaurolophus: "Hips", triceratops: "Torso", apatosaurus: "Torso", stegosaurus: "Shoulders", wolf: "Bone.001", dog: "Bone.001", eagle: "Bone.001", piranha: "Bone.001" };
   const sb = rig.idx[cfg.seat ?? SEATB[cfg.model]];
-  let seat = null, saddleMesh = null;
+  let seat = null, saddleMesh = null, platformMesh = null, platformTop = null;
   if (sb != null) {
     const yr = (cfg.yaw ?? YAW[cfg.model] ?? 0), fx = Math.abs(yr) === 90 ? 0 : 2, sx = Math.abs(yr) === 90 ? 2 : 0;
     const bp = [0, 0, 0]; { const G = invert(rig.bind[sb]); bp[0] = G[12]; bp[1] = G[13]; bp[2] = G[14]; }
@@ -401,6 +401,12 @@ export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) 
         const SV = mcS.verts; let st = -1e9, fsum = 0, fn = 0; for (let i = 0; i < SV.length; i += 12) { fsum += SV[i + fx]; fn++; } if (fn) bp[fx] = seat.p[fx] = fsum / fn; for (let i = 0; i < SV.length; i += 12) { const bn = mcS.meta.bones[SV[i + 9] | 0]?.name; SV[i + 9] = SV[i + 10] = rig.idx[bn] ?? sb; if (Math.abs(SV[i + sx] - bp[sx]) < hRaw * 0.05 && Math.abs(SV[i + fx] - bp[fx]) < hRaw * 0.07) st = Math.max(st, SV[i + 1]); }
         saddleMesh = lit.mesh(SV);
         if (st > -1e8) seat.p[1] = st - hRaw * 0.015;
+        let mcP = null; try { mcP = await loadRig(cfg.model + "_platform"); } catch {}
+        if (mcP) {   // 台のサドル (木の床)
+          const PV = mcP.verts; let pt = -1e9;
+          for (let i = 0; i < PV.length; i += 12) { const bn = mcP.meta.bones[PV[i + 9] | 0]?.name; PV[i + 9] = PV[i + 10] = rig.idx[bn] ?? sb; if (Math.abs(PV[i + sx] - bp[sx]) < hRaw * 0.05 && Math.abs(PV[i + fx] - bp[fx]) < hRaw * 0.07) pt = Math.max(pt, PV[i + 1]); }
+          platformMesh = lit.mesh(PV); if (pt > -1e8) platformTop = pt;
+        }
       } else {   // 帯は体の切り口の形にそって回す (下に突き出さない)
         const fc = seat.p[fx] + hRaw * 0.22 * 0.05, cy = (top + bot) / 2, NB = 32, rb = new Array(NB).fill(0);
         const limb = new Set(rig.meta.bones.map((b, i) => /leg|thigh|calf|shin|foot|arm|hand|knee|toe/i.test(b.name) ? i : -1));
@@ -416,7 +422,7 @@ export async function rigModel(lit, sp, raw = false, variant = 0, paint = null) 
   const rot = {}; for (const [nm, r] of Object.entries(cfg.boneRot || {})) if (rig.idx[nm] != null) { const R = rotXYZ(r[0], r[1], r[2]); rot[rig.idx[nm]] = new Float32Array([R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1]); }
   const fb = (re) => { const i = rig.meta.bones.findIndex((b) => re.test(b.name)); return i; };
   const bite = rig.meta.vcol ? { head: fb(/^head$/i), jaw: fb(/^jaw$/i), neck: fb(/^neck$/i) } : null;
-  const md = { rig, mesh: lit.mesh(all), seat, saddleMesh, rot, bite, N: Nn, bs, height: targetH, length: lenRaw * s, cfg, idle, scale: s, hip: targetH * 0.55 };
+  const md = { rig, mesh: lit.mesh(all), seat, saddleMesh, platformMesh, platformTop, rot, bite, N: Nn, bs, height: targetH, length: lenRaw * s, cfg, idle, scale: s, hip: targetH * 0.55 };
   return md;
 }
 // 姿勢: 動き (立ち止まり・歩き・走り・攻撃・気絶) を混ぜる
